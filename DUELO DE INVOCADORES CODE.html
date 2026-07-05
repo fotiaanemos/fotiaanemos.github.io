@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Duelo de Invocadores - Juego de Cartas Táctico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: radial-gradient(circle at center, #1e112a 0%, #090514 100%);
+            color: #f8fafc;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        .epic-font {
+            font-family: 'Cinzel', serif;
+        }
+        /* Efectos de aura mística según el elemento invocado */
+        .glow-rock {
+            box-shadow: 0 0 15px rgba(244, 63, 94, 0.4);
+            border: 2px solid rgba(244, 63, 94, 0.8);
+        }
+        .glow-paper {
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+            border: 2px solid rgba(16, 185, 129, 0.8);
+        }
+        .glow-scissors {
+            box-shadow: 0 0 15px rgba(14, 165, 233, 0.4);
+            border: 2px solid rgba(14, 165, 233, 0.8);
+        }
+        .glow-disruptor {
+            box-shadow: 0 0 18px rgba(168, 85, 247, 0.5);
+            border: 2px solid rgba(168, 85, 247, 0.9);
+        }
+        .card-transition {
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090514;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4c1d95;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6d28d9;
+        }
+    </style>
+</head>
+<body class="min-height-screen flex flex-col justify-between">
+
+    <header class="bg-purple-950/40 backdrop-blur-md border-b border-purple-900/40 px-6 py-4 flex justify-between items-center z-10">
+        <div class="flex items-center gap-3">
+            <div class="bg-gradient-to-br from-purple-600 to-indigo-700 p-2.5 rounded-xl text-white shadow-lg shadow-purple-500/20">
+                <i class="fa-solid fa-wand-magic-sparkles text-xl"></i>
+            </div>
+            <div>
+                <h1 class="epic-font text-2xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-pink-400 to-amber-300">DUELO DE INVOCADORES</h1>
+                <p class="text-xs text-purple-300 tracking-wider font-semibold">Piedra, Papel, Tijera & Hechizos Disruptores</p>
+            </div>
+        </div>
+        <div class="flex gap-3">
+            <button onclick="openConfig()" class="bg-slate-900/90 hover:bg-purple-950 text-purple-300 hover:text-white px-4 py-2 rounded-lg text-sm font-semibold transition border border-purple-500/30 flex items-center gap-2 shadow-md">
+                <i class="fa-solid fa-images"></i> Cargar Diseños PNG
+            </button>
+            <button onclick="resetGame()" class="bg-rose-950/40 hover:bg-rose-900/50 text-rose-300 px-4 py-2 rounded-lg text-sm font-semibold transition border border-rose-500/20">
+                <i class="fa-solid fa-scroll mr-1"></i> Nueva Invocación
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-grow flex flex-col lg:flex-row p-4 gap-4 max-w-7xl mx-auto w-full relative">
+
+        <section class="flex-grow flex flex-col justify-between bg-purple-950/10 rounded-2xl border border-purple-950/60 p-6 relative overflow-hidden backdrop-blur-sm lg:w-3/4">
+            
+            <div class="flex justify-between items-center border-b border-purple-950/40 pb-4">
+                <div class="flex items-center gap-3">
+                    <div class="relative">
+                        <div class="w-12 h-12 rounded-full bg-slate-900 flex items-center justify-center border-2 border-pink-500 shadow-lg">
+                            <i class="fa-solid fa-hat-wizard text-xl text-pink-400"></i>
+                        </div>
+                        <div class="absolute -top-1 -right-1 w-4 h-4 bg-purple-500 rounded-full border-2 border-slate-950 animate-ping"></div>
+                        <div class="absolute -top-1 -right-1 w-4 h-4 bg-fuchsia-500 rounded-full border-2 border-slate-950"></div>
+                    </div>
+                    <div>
+                        <h3 class="epic-font font-bold text-sm text-pink-300 tracking-wide">INVOCADOR NÉMESIS</h3>
+                        <p id="ai-hand-count" class="text-xs text-slate-400">Grimorio: 4 cartas</p>
+                    </div>
+                </div>
+                
+                <div class="flex flex-col items-end">
+                    <span class="text-xs text-pink-400 uppercase tracking-widest font-bold mb-1"><i class="fa-solid fa-skull-crossbones mr-1"></i> Altar de Némesis</span>
+                    <div id="ai-prizes" class="flex gap-2 min-h-[60px] p-2 bg-slate-950/60 rounded-lg border border-pink-950/40 min-w-[150px] justify-end shadow-inner">
+                        </div>
+                </div>
+            </div>
+
+            <div class="my-6 flex flex-col items-center justify-center relative min-h-[220px]">
+                
+                <div class="absolute inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-purple-500/30 to-transparent top-1/2 -translate-y-1/2"></div>
+                
+                <div class="grid grid-cols-2 gap-12 z-10 w-full max-w-md">
+                    <div class="flex flex-col items-center gap-2">
+                        <span class="text-xs text-slate-400 uppercase tracking-widest font-semibold">Némesis Canaliza</span>
+                        <div id="ai-battle-slot" class="w-28 h-40 border-2 border-dashed border-purple-950 rounded-xl flex items-center justify-center bg-slate-950/90 shadow-md">
+                            <span class="text-xs text-slate-600 italic">Esperando...</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col items-center gap-2">
+                        <span class="text-xs text-purple-400 uppercase tracking-widest font-bold">Tu Convocatoria</span>
+                        <div id="player-battle-slot" class="w-28 h-40 border-2 border-dashed border-purple-500/30 rounded-xl flex items-center justify-center bg-purple-950/20 shadow-lg">
+                            <span class="text-xs text-purple-400/50 italic">Elige tu esencia</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="combat-banner" class="absolute z-20 bg-slate-950/90 text-white px-6 py-3 rounded-xl border border-purple-500/50 shadow-2xl shadow-purple-500/20 hidden transform scale-0 transition-transform duration-300">
+                    <span id="combat-message" class="epic-font font-bold text-sm tracking-widest uppercase text-amber-300">¡Convergencia Elemental!</span>
+                </div>
+            </div>
+
+            <div class="border-t border-purple-950/40 pt-4">
+                <div class="flex justify-between items-center mb-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-purple-900/50 flex items-center justify-center border border-purple-500/50 shadow-md">
+                            <i class="fa-solid fa-user-shield text-purple-300"></i>
+                        </div>
+                        <div>
+                            <h3 class="epic-font font-bold text-sm text-purple-300 tracking-wide">TU PERFIL (INVOCADOR)</h3>
+                            <p id="deck-status" class="text-xs text-slate-400">Sincronizando mazo...</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex flex-col items-start">
+                        <span class="text-xs text-purple-400 uppercase tracking-widest font-bold mb-1"><i class="fa-solid fa-ankh mr-1"></i> Tu Altar de Invocación</span>
+                        <div id="player-prizes" class="flex gap-2 min-h-[60px] p-2 bg-slate-950/60 rounded-lg border border-purple-950/50 min-w-[150px] shadow-inner">
+                            </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-950/80 rounded-xl p-4 min-h-[160px] flex items-center justify-center border border-purple-950/50 shadow-inner">
+                    <div id="player-hand" class="flex gap-4 justify-center items-center flex-wrap">
+                        </div>
+                </div>
+            </div>
+
+        </section>
+
+        <section class="lg:w-1/4 flex flex-col gap-4">
+            
+            <div class="bg-slate-900/60 rounded-xl border border-purple-950/60 p-4 flex justify-around items-center shadow-md">
+                <div class="text-center">
+                    <p class="text-xs text-slate-400 uppercase tracking-widest mb-1 font-semibold">Mazo Astral</p>
+                    <div class="relative w-16 h-24 bg-purple-950 rounded-lg border-2 border-purple-500 flex items-center justify-center shadow-lg">
+                        <div class="absolute inset-1 bg-gradient-to-b from-purple-900 to-indigo-950 rounded border border-purple-700/50 flex flex-col items-center justify-center">
+                            <i class="fa-solid fa-eye text-purple-300 animate-pulse text-sm"></i>
+                            <span id="deck-count" class="text-xs font-bold mt-1 text-white">20</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center">
+                    <p class="text-xs text-slate-400 uppercase tracking-widest mb-1 font-semibold">El Éter (Descarte)</p>
+                    <div class="w-16 h-24 bg-slate-950 rounded-lg border-2 border-dashed border-purple-950 flex items-center justify-center">
+                        <span id="discard-count" class="text-xs font-bold text-purple-900">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-900/30 rounded-xl border border-purple-950/60 p-4 flex-grow flex flex-col justify-between min-h-[250px] shadow-md">
+                <h4 class="text-xs uppercase tracking-widest text-purple-400 font-bold border-b border-purple-950/60 pb-2 mb-2 epic-font">
+                    <i class="fa-solid fa-book-open mr-1 text-purple-500"></i> Crónica del Duelo
+                </h4>
+                <div id="game-logs" class="flex-grow overflow-y-auto space-y-2 pr-1 max-h-[280px] text-[11px] text-slate-300 font-mono">
+                    </div>
+                <div class="mt-4 pt-2 border-t border-purple-950/60 flex flex-col gap-1 text-[10px] text-slate-500">
+                    <p><i class="fa-solid fa-circle-info mr-1 text-purple-500"></i> Victoria por Trío: 3 esencias idénticas.</p>
+                    <p><i class="fa-solid fa-circle-info mr-1 text-purple-500"></i> Victoria por Emblema: 1 Piedra, 1 Papel y 1 Tijera.</p>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer class="text-center py-4 border-t border-purple-950/50 bg-slate-950 text-slate-600 text-xs tracking-wider">
+        <p>Duelo de Invocadores • Card Engine v2.0. Desarrollado con tecnología Web Audio & IndexedDB.</p>
+    </footer>
+
+    <div id="config-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-purple-500/30 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col justify-between overflow-hidden shadow-2xl">
+            
+            <div class="p-6 border-b border-purple-950/60 flex justify-between items-center">
+                <div>
+                    <h2 class="epic-font text-xl font-bold text-purple-400 tracking-wide">Ilustraciones del Invocador</h2>
+                    <p class="text-xs text-slate-400">Vincula tus archivos PNG locales. Quedarán grabados en el núcleo mágico de tu navegador de forma permanente.</p>
+                </div>
+                <button onclick="closeConfig()" class="text-slate-400 hover:text-white text-xl">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4" id="config-cards-grid">
+                </div>
+
+            <div class="p-6 bg-slate-950 border-t border-purple-950/60 flex justify-between items-center">
+                <button onclick="clearAllAssets()" class="text-xs text-rose-400 hover:text-rose-300 underline font-semibold">
+                    <i class="fa-solid fa-broom mr-1"></i> Restaurar pergaminos por defecto
+                </button>
+                <button onclick="closeConfig()" class="bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-600 hover:to-indigo-600 text-white font-bold px-6 py-2 rounded-lg text-sm transition shadow-lg">
+                    Consolidar Grimorio
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="victory-screen" class="fixed inset-0 bg-slate-950/98 backdrop-blur-md z-40 flex flex-col items-center justify-center hidden">
+        <div class="text-center p-8 max-w-md">
+            <div id="victory-icon" class="w-24 h-24 rounded-full bg-gradient-to-r from-amber-500 to-yellow-600 flex items-center justify-center text-5xl text-white mx-auto shadow-2xl shadow-yellow-500/20 mb-6">
+                <i class="fa-solid fa-crown"></i>
+            </div>
+            <h1 id="victory-title" class="epic-font text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-amber-300 to-yellow-100 uppercase tracking-widest mb-3">¡VICTORIA ABSOLUTA!</h1>
+            <p id="victory-desc" class="text-purple-200 text-base mb-8">Has completado el ritual del Emblema Supremo y desterrado a Némesis AI del plano de duelo.</p>
+            <button onclick="resetGame(); hideVictoryScreen();" class="bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-600 hover:to-indigo-600 text-white font-bold px-8 py-3 rounded-xl transition shadow-xl shadow-purple-600/40 tracking-wider text-sm">
+                Iniciar un Nuevo Duelo
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+
+            if (type === 'draw') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(250, now);
+                osc.frequency.exponentialRampToValueAtTime(750, now + 0.12);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.linearRampToValueAtTime(0, now + 0.12);
+                osc.start(now); osc.stop(now + 0.12);
+            } else if (type === 'play') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(350, now);
+                osc.frequency.setValueAtTime(120, now + 0.08);
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.linearRampToValueAtTime(0, now + 0.08);
+                osc.start(now); osc.stop(now + 0.08);
+            } else if (type === 'disrupt') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(550, now);
+                osc.frequency.linearRampToValueAtTime(180, now + 0.3);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.linearRampToValueAtTime(0, now + 0.3);
+                
+                const osc2 = audioCtx.createOscillator();
+                const gain2 = audioCtx.createGain();
+                osc2.type = 'square';
+                osc2.frequency.setValueAtTime(90, now);
+                osc2.frequency.exponentialRampToValueAtTime(1400, now + 0.28);
+                osc2.connect(gain2); gain2.connect(audioCtx.destination);
+                gain2.gain.setValueAtTime(0.08, now);
+                gain2.gain.linearRampToValueAtTime(0, now + 0.28);
+
+                osc.start(now); osc.stop(now + 0.3);
+                osc2.start(now); osc2.stop(now + 0.28);
+            } else if (type === 'win') {
+                const notes = [392.00, 493.88, 587.33]; // G4, B4, D4
+                notes.forEach((freq, idx) => {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.type = 'sine';
+                    o.frequency.setValueAtTime(freq, now + idx * 0.04);
+                    o.connect(g); g.connect(audioCtx.destination);
+                    g.gain.setValueAtTime(0.12, now + idx * 0.04);
+                    g.gain.linearRampToValueAtTime(0, now + 0.35);
+                    o.start(now + idx * 0.04); o.stop(now + 0.35);
+                });
+            } else if (type === 'lose') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(260, now);
+                osc.frequency.linearRampToValueAtTime(70, now + 0.4);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.linearRampToValueAtTime(0, now + 0.4);
+                osc.start(now); osc.stop(now + 0.4);
+            } else if (type === 'victory') {
+                const fanfare = [523.25, 659.25, 783.99, 1046.50];
+                fanfare.forEach((freq, idx) => {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.type = 'sine';
+                    o.frequency.setValueAtTime(freq, now + idx * 0.08);
+                    o.connect(g); g.connect(audioCtx.destination);
+                    g.gain.setValueAtTime(0.15, now + idx * 0.08);
+                    g.gain.linearRampToValueAtTime(0, now + 1.5);
+                    o.start(now + idx * 0.08); o.stop(now + 1.5);
+                });
+            }
+        }
+    </script>
+
+    <script>
+        let db;
+        const cardTypes = [
+            { key: 'rock1', label: 'Esencia Piedra (Diseño 1)', type: 'rock', icon: 'fa-solid fa-gem' },
+            { key: 'rock2', label: 'Esencia Piedra (Diseño 2)', type: 'rock', icon: 'fa-solid fa-mountain' },
+            { key: 'rock3', label: 'Esencia Piedra (Diseño 3)', type: 'rock', icon: 'fa-solid fa-meteor' },
+            { key: 'paper1', label: 'Esencia Papel (Diseño 1)', type: 'paper', icon: 'fa-solid fa-scroll' },
+            { key: 'paper2', label: 'Esencia Papel (Diseño 2)', type: 'paper', icon: 'fa-solid fa-note-sticky' },
+            { key: 'paper3', label: 'Esencia Papel (Diseño 3)', type: 'paper', icon: 'fa-solid fa-map' },
+            { key: 'scissors1', label: 'Esencia Tijeras (Diseño 1)', type: 'scissors', icon: 'fa-solid fa-scissors' },
+            { key: 'scissors2', label: 'Esencia Tijeras (Diseño 2)', type: 'scissors', icon: 'fa-solid fa-cut' },
+            { key: 'scissors3', label: 'Esencia Tijeras (Diseño 3)', type: 'scissors', icon: 'fa-solid fa-wand-magic-sparkles' },
+            { key: 'intercambio', label: 'Intercambio de Misiones (Disruptor)', type: 'intercambio', icon: 'fa-solid fa-arrows-rotate' },
+            { key: 'champinon', label: 'Champiñón Disruptor (Disruptor)', type: 'champinon', icon: 'fa-solid fa-mushroom' },
+            { key: 'cardback', label: 'Reverso del Pergamino', type: 'cardback', icon: 'fa-solid fa-shield-halved' }
+        ];
+
+        const customAssets = {};
+
+        // Base de datos de IndexedDB permanente
+        const request = indexedDB.open('DueloInvocadoresDB', 1);
+        request.onupgradeneeded = function(e) {
+            db = e.target.result;
+            db.createObjectStore('assets', { keyPath: 'key' });
+        };
+        request.onsuccess = function(e) {
+            db = e.target.result;
+            loadAllAssets();
+        };
+
+        function loadAllAssets() {
+            const transaction = db.transaction(['assets'], 'readonly');
+            const store = transaction.objectStore('assets');
+            cardTypes.forEach(card => {
+                const req = store.get(card.key);
+                req.onsuccess = function() {
+                    if (req.result) {
+                        const blob = req.result.blob;
+                        customAssets[card.key] = URL.createObjectURL(blob);
+                        updateConfigPreview(card.key, customAssets[card.key]);
+                    }
+                };
+            });
+            setTimeout(initGame, 300);
+        }
+
+        function saveAsset(key, file) {
+            const transaction = db.transaction(['assets'], 'readwrite');
+            const store = transaction.objectStore('assets');
+            store.put({ key: key, blob: file });
+            transaction.oncomplete = function() {
+                if (customAssets[key]) URL.revokeObjectURL(customAssets[key]);
+                customAssets[key] = URL.createObjectURL(file);
+                updateConfigPreview(key, customAssets[key]);
+                initGame();
+                logAction(`🔮 Grimorio actualizado: El arte de '${key.toUpperCase()}' ha sido infundido.`);
+                playSound('draw');
+            };
+        }
+
+        function clearAllAssets() {
+            if (confirm('¿Deseas desvincular tus imágenes y volver a los glifos básicos?')) {
+                const transaction = db.transaction(['assets'], 'readwrite');
+                const store = transaction.objectStore('assets');
+                store.clear().onsuccess = function() {
+                    cardTypes.forEach(card => {
+                        if (customAssets[card.key]) URL.revokeObjectURL(customAssets[card.key]);
+                        delete customAssets[card.key];
+                        updateConfigPreview(card.key, null);
+                    });
+                    initGame();
+                    closeConfig();
+                    logAction('Se han purgado los diseños PNG. Usando energía de reserva (iconos básicos).');
+                };
+            }
+        }
+
+        function openConfig() { document.getElementById('config-modal').classList.remove('hidden'); }
+        function closeConfig() { document.getElementById('config-modal').classList.add('hidden'); }
+
+        function updateConfigPreview(key, objectUrl) {
+            const container = document.getElementById(`preview-${key}`);
+            if (!container) return;
+            if (objectUrl) {
+                container.innerHTML = `<img src="${objectUrl}" class="w-full h-full object-cover rounded-lg">`;
+            } else {
+                const meta = cardTypes.find(c => c.key === key);
+                container.innerHTML = `<i class="${meta.icon} text-purple-900 text-2xl"></i>`;
+            }
+        }
+
+        // Construir panel visual de carga
+        const grid = document.getElementById('config-cards-grid');
+        cardTypes.forEach(card => {
+            const d = document.createElement('div');
+            d.className = 'bg-slate-950 p-3 rounded-xl border border-purple-950 flex flex-col items-center justify-between text-center gap-2';
+            d.innerHTML = `
+                <span class="text-[11px] font-semibold text-purple-300 block mb-1 leading-tight">${card.label}</span>
+                <div id="preview-${card.key}" class="w-16 h-24 bg-slate-900 border border-purple-950 rounded-lg flex items-center justify-center overflow-hidden mb-1">
+                    <i class="${card.icon} text-purple-900 text-2xl"></i>
+                </div>
+                <label class="bg-purple-950 border border-purple-500/30 text-purple-300 font-bold px-2 py-1 rounded-md text-[10px] cursor-pointer hover:bg-purple-900 transition uppercase w-full">
+                    Examinar PNG
+                    <input type="file" accept="image/png" class="hidden" onchange="handleFile(event, '${card.key}')">
+                </label>
+            `;
+            grid.appendChild(d);
+        });
+
+        function handleFile(e, key) {
+            const file = e.target.files[0];
+            if (file) saveAsset(key, file);
+        }
+
+        // CONTROLADOR DE ESTADO EN DUELO
+        let deck = [];
+        let playerHand = [];
+        let aiHand = [];
+        let playerPrizes = [];
+        let aiPrizes = [];
+        let playerPlayedCard = null;
+        let aiPlayedCard = null;
+        let activePhase = 'pre-duel';
+
+        const elementsMeta = {
+            rock: { label: 'Piedra', color: 'rock', icon: 'fa-regular fa-gem' },
+            paper: { label: 'Papel', color: 'paper', icon: 'fa-regular fa-file' },
+            scissors: { label: 'Tijeras', color: 'scissors', icon: 'fa-solid fa-scissors' },
+            intercambio: { label: 'Intercambio', color: 'disruptor', icon: 'fa-solid fa-arrows-rotate' },
+            champinon: { label: 'Champiñón', color: 'disruptor', icon: 'fa-solid fa-mushroom' }
+        };
+
+        function createCardHTML(card, index, isOpponent = false, isInteractive = true) {
+            const meta = elementsMeta[card.type];
+            const glow = `glow-${meta.color}`;
+            const img = customAssets[card.key];
+            const back = customAssets['cardback'];
+
+            if (isOpponent) {
+                if (back) return `<div class="w-20 h-28 rounded-lg shadow-lg overflow-hidden border border-purple-950 relative"><img src="${back}" class="w-full h-full object-cover"></div>`;
+                return `
+                    <div class="w-20 h-28 rounded-lg bg-slate-900 border-2 border-purple-950 flex flex-col justify-between p-2 text-purple-500/20 relative shadow-md">
+                        <div class="text-[7px] text-purple-500/40 font-bold uppercase tracking-widest text-center epic-font">Grimorio</div>
+                        <div class="flex justify-center my-auto"><i class="fa-solid fa-wand-magic-sparkles text-xl"></i></div>
+                        <div class="text-[6px] text-center font-bold">DUELO</div>
+                    </div>
+                `;
+            }
+
+            let body = '';
+            if (img) {
+                body = `<img src="${img}" class="w-full h-full object-cover rounded-lg">`;
+            } else {
+                body = `
+                    <div class="flex flex-col justify-between h-full p-2 bg-slate-950/90 rounded-lg">
+                        <div class="flex justify-between items-center text-[10px] font-bold text-slate-400">
+                            <span>${meta.label}</span>
+                            <i class="${meta.icon}"></i>
+                        </div>
+                        <div class="my-auto text-center">
+                            <i class="${cardTypes.find(c => c.key === card.key).icon} text-3xl opacity-60 text-purple-400"></i>
+                        </div>
+                        <div class="text-[7px] text-center text-purple-500 font-semibold tracking-wider">
+                            ${card.designIndex ? card.key.toUpperCase() : 'HECHIZO'}
+                        </div>
+                    </div>
+                `;
+            }
+
+            const click = isInteractive ? `onclick="onCardClick(${index})"` : '';
+            const cursor = isInteractive ? 'cursor-pointer hover:-translate-y-4 hover:scale-105' : 'cursor-default';
+
+            return `
+                <div ${click} class="w-24 h-36 rounded-lg ${glow} relative card-transition ${cursor} overflow-hidden shadow-2xl flex flex-col bg-slate-900">
+                    ${body}
+                </div>
+            `;
+        }
+
+        function logAction(msg, type = 'system') {
+            const logs = document.getElementById('game-logs');
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            let c = 'text-purple-300';
+            if (type === 'win') c = 'text-amber-400 font-bold';
+            if (type === 'lose') c = 'text-rose-500 font-bold';
+            if (type === 'action') c = 'text-fuchsia-400';
+            
+            logs.innerHTML += `<div class="border-b border-purple-950/20 py-1"><span class="text-slate-600 font-bold">${time}</span> <span class="${c}">${msg}</span></div>`;
+            logs.scrollTop = logs.scrollHeight;
+        }
+
+        function buildDeck() {
+            const raw = [];
+            ['rock1', 'rock2', 'rock3'].forEach(k => { raw.push({ type: 'rock', key: k, designIndex: 1 }); raw.push({ type: 'rock', key: k, designIndex: 2 }); });
+            ['paper1', 'paper2', 'paper3'].forEach(k => { raw.push({ type: 'paper', key: k, designIndex: 1 }); raw.push({ type: 'paper', key: k, designIndex: 2 }); });
+            ['scissors1', 'scissors2', 'scissors3'].forEach(k => { raw.push({ type: 'scissors', key: k, designIndex: 1 }); raw.push({ type: 'scissors', key: k, designIndex: 2 }); });
+            raw.push({ type: 'intercambio', key: 'intercambio', designIndex: 0 });
+            raw.push({ type: 'champinon', key: 'champinon', designIndex: 0 });
+            return raw;
+        }
+
+        function shuffle(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[arr[j]]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function validateHand(hand) {
+            return hand.filter(c => c.type !== 'intercambio' && c.type !== 'champinon').length > 0;
+        }
+
+        function checkHandEmergency() {
+            if (!validateHand(playerHand)) {
+                logAction("🔮 ¡Reflujo del Éter! Tu mano solo contenía Hechizos Disruptores. Se re-barajó tu grimorio.", "action");
+                deck.push(...playerHand); playerHand = []; shuffle(deck);
+                while(playerHand.length < 4 && deck.length > 0) playerHand.push(deck.pop());
+                renderBoard();
+            }
+            if (!validateHand(aiHand)) {
+                deck.push(...aiHand); aiHand = []; shuffle(deck);
+                while(aiHand.length < 4 && deck.length > 0) aiHand.push(deck.pop());
+                renderBoard();
+            }
+        }
+
+        function initGame() {
+            deck = shuffle(buildDeck());
+            playerHand = []; aiHand = []; playerPrizes = []; aiPrizes = [];
+            playerPlayedCard = null; aiPlayedCard = null; activePhase = 'pre-duel';
+
+            for (let i = 0; i < 4; i++) {
+                playerHand.push(deck.pop());
+                aiHand.push(deck.pop());
+            }
+
+            checkHandEmergency();
+            document.getElementById('game-logs').innerHTML = '';
+            logAction("✨ El Santuario se ilumina: Un Duelo de Invocadores ha comenzado.");
+            logAction("Fase de Hechizos: Juega un 'Champiñón Disruptor' o confina una carta para la convergencia.");
+            renderBoard();
+        }
+
+        function renderBoard() {
+            document.getElementById('deck-count').innerText = deck.length;
+            document.getElementById('deck-status').innerText = `Pergaminos Astrales: ${deck.length} | Tu Grimorio: ${playerHand.length}`;
+            document.getElementById('ai-hand-count').innerText = `Grimorio: ${aiHand.length} cartas`;
+
+            const handContainer = document.getElementById('player-hand');
+            handContainer.innerHTML = '';
+            playerHand.forEach((card, index) => { handContainer.innerHTML += createCardHTML(card, index, false, true); });
+
+            const pPrizes = document.getElementById('player-prizes');
+            pPrizes.innerHTML = '';
+            playerPrizes.forEach(card => { pPrizes.innerHTML += `<div class="scale-75 origin-left -mr-4">${createCardHTML(card, 0, false, false)}</div>`; });
+
+            const aPrizes = document.getElementById('ai-prizes');
+            aPrizes.innerHTML = '';
+            aiPrizes.forEach(card => { aPrizes.innerHTML += `<div class="scale-75 origin-right -ml-4">${createCardHTML(card, 0, false, false)}</div>`; });
+
+            const pSlot = document.getElementById('player-battle-slot');
+            const aSlot = document.getElementById('ai-battle-slot');
+
+            if (playerPlayedCard) {
+                if (activePhase === 'reveal' || activePhase === 'resolution') {
+                    pSlot.innerHTML = createCardHTML(playerPlayedCard, 0, false, false);
+                } else {
+                    pSlot.innerHTML = `<div class="w-24 h-36 rounded-lg bg-slate-900 border-2 border-purple-500 flex items-center justify-center animate-pulse"><i class="fa-solid fa-feather-pointed text-xl text-purple-400"></i></div>`;
+                }
+            } else {
+                pSlot.innerHTML = `<span class="text-xs text-purple-500/60 font-semibold text-center uppercase tracking-wider">Canaliza<br>tu Esencia</span>`;
+            }
+
+            if (aiPlayedCard) {
+                if (activePhase === 'reveal' || activePhase === 'resolution') {
+                    aSlot.innerHTML = createCardHTML(aiPlayedCard, 0, false, false);
+                } else {
+                    aSlot.innerHTML = `<div class="w-24 h-36 rounded-lg bg-slate-900 border-2 border-pink-900/50 flex items-center justify-center"><i class="fa-solid fa-eye-slash text-xl text-pink-950"></i></div>`;
+                }
+            } else {
+                aSlot.innerHTML = `<span class="text-xs text-slate-700 font-semibold text-center uppercase tracking-widest">Invocando...</span>`;
+            }
+        }
+
+        function onCardClick(index) {
+            const card = playerHand[index];
+
+            if (card.type === 'champinon') {
+                if (activePhase !== 'pre-duel') { alert('Solo puedes desatar el Champiñón Disruptor en la fase de Hechizos inicial.'); return; }
+                playChampinon(index); return;
+            }
+
+            if (card.type === 'intercambio') {
+                if (activePhase !== 'reveal') { alert('El Intercambio de Misiones se activa solo tras la revelación elemental.'); return; }
+                playIntercambio(index); return;
+            }
+
+            if (activePhase === 'pre-duel' || activePhase === 'select-card') {
+                if (playerPlayedCard) {
+                    playerHand.push(playerPlayedCard);
+                    playerPlayedCard = card;
+                    playerHand.splice(index, 1);
+                } else {
+                    playerPlayedCard = card;
+                    playerHand.splice(index, 1);
+                }
+
+                playSound('play');
+                logAction("Invocador: Has fijado tu esencia para la Convergencia.");
+                
+                if (!aiPlayedCard) aiPlayCombatCard();
+
+                activePhase = 'reveal';
+                renderBoard();
+                setTimeout(revealPhase, 800);
+            }
+        }
+
+        function playChampinon(idx) {
+            if (aiHand.length === 0) return;
+            playerHand.splice(idx, 1);
+            playSound('disrupt');
+            
+            const randIdx = Math.floor(Math.random() * aiHand.length);
+            const returned = aiHand.splice(randIdx, 1)[0];
+            deck.push(returned); shuffle(deck);
+
+            document.getElementById('discard-count').innerText = parseInt(document.getElementById('discard-count').innerText) + 1;
+            logAction("🍄 ¡Has conjurado un Champiñón Disruptor!", "action");
+            logAction(`El grimorio de Némesis fue corrupto. Una de sus cartas regresó al mazo estelar.`, "action");
+
+            checkHandEmergency();
+            renderBoard();
+        }
+
+        function aiPlayCombatCard() {
+            const combats = aiHand.map((c, i) => ({ c, i })).filter(item => item.c.type !== 'intercambio' && item.c.type !== 'champinon');
+            if (combats.length > 0) {
+                const pick = combats[Math.floor(Math.random() * combats.length)];
+                aiPlayedCard = aiHand.splice(pick.i, 1)[0];
+            }
+        }
+
+        function revealPhase() {
+            playSound('play');
+            const banner = document.getElementById('combat-banner');
+            const msg = document.getElementById('combat-message');
+            banner.classList.remove('hidden'); banner.classList.add('scale-100');
+            msg.innerText = "¡Revelación de Esencias!";
+            
+            setTimeout(() => { banner.classList.remove('scale-100'); banner.classList.add('hidden'); }, 1400);
+
+            logAction(`Convergencia: Tu esencia de ${playerPlayedCard.type.toUpperCase()} choca contra la esencia de ${aiPlayedCard.type.toUpperCase()} de Némesis.`);
+            
+            const res = evalCombat(playerPlayedCard.type, aiPlayedCard.type);
+
+            if (res === 'lose' && playerHand.some(c => c.type === 'intercambio')) {
+                logAction("⚠️ Tu esencia va a perecer. Tienes 'Intercambio de Misiones' en tu grimorio. ¡Utilízalo para alterar el flujo temporal!", "action");
+            } else if (res === 'win' && aiHand.some(c => c.type === 'intercambio')) {
+                aiUseIntercambio();
+            } else {
+                setTimeout(resolveRound, 1800);
+            }
+        }
+
+        function aiUseIntercambio() {
+            const intIdx = aiHand.findIndex(c => c.type === 'intercambio');
+            if (intIdx === -1) return;
+            const wins = aiHand.filter(c => evalCombat(c.type, playerPlayedCard.type) === 'win');
+
+            if (wins.length > 0) {
+                aiHand.splice(intIdx, 1);
+                const old = aiPlayedCard;
+                aiPlayedCard = wins[0];
+                aiHand.splice(aiHand.indexOf(aiPlayedCard), 1);
+                aiHand.push(old);
+
+                playSound('disrupt');
+                logAction("🔮 ¡Invocador Némesis desata 'Intercambio de Misiones'!", "action");
+                logAction(`Némesis reescribió las leyes del duelo y sustituyó su invocación para vencerte.`, "action");
+                renderBoard();
+            }
+            setTimeout(resolveRound, 1500);
+        }
+
+        function playIntercambio(intIdx) {
+            const valid = playerHand.filter(c => c.type !== 'intercambio' && c.type !== 'champinon');
+            if (valid.length === 0) return;
+
+            const overlay = document.createElement('div');
+            overlay.id = 'exchange-overlay';
+            overlay.className = 'fixed inset-0 bg-black/85 flex flex-col items-center justify-center z-50 p-4';
+            
+            let options = '';
+            playerHand.forEach((card, idx) => {
+                if (card.type !== 'intercambio' && card.type !== 'champinon') {
+                    options += `<button onclick="confirmExchange(${intIdx}, ${idx})" class="hover:scale-105 transition">${createCardHTML(card, idx, false, false)}</button>`;
+                }
+            });
+
+            overlay.innerHTML = `
+                <div class="bg-slate-900 border border-purple-500/40 p-6 rounded-2xl max-w-lg w-full text-center">
+                    <h3 class="epic-font text-lg font-bold text-purple-400 mb-2">Intercambio de Misiones</h3>
+                    <p class="text-xs text-slate-300 mb-6">Canaliza una esencia distinta de tu grimorio para revertir tu destino en la convergencia.</p>
+                    <div class="flex gap-4 justify-center flex-wrap mb-6">${options}</div>
+                    <button onclick="cancelExchange()" class="bg-slate-800 hover:bg-slate-700 text-slate-400 px-4 py-2 rounded-lg text-xs font-bold transition">Aceptar el daño colateral</button>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+        }
+
+        function cancelExchange() { document.getElementById('exchange-overlay').remove(); resolveRound(); }
+
+        function confirmExchange(intIdx, newIdx) {
+            document.getElementById('exchange-overlay').remove();
+            playerHand.splice(intIdx, 1);
+            const old = playerPlayedCard;
+            playerPlayedCard = playerHand[newIdx];
+            playerHand.splice(newIdx, 1);
+            playerHand.push(old);
+
+            playSound('disrupt');
+            logAction("🔮 ¡Has conjurado 'Intercambio de Misiones'!", "action");
+            logAction(`Sustituiste tu esencia en el portal por ${playerPlayedCard.type.toUpperCase()}.`, "action");
+            renderBoard();
+            
+            if (evalCombat(playerPlayedCard.type, aiPlayedCard.type) === 'win' && aiHand.some(c => c.type === 'intercambio')) {
+                setTimeout(aiUseIntercambio, 1200);
+            } else {
+                setTimeout(resolveRound, 1200);
+            }
+        }
+
+        function evalCombat(c1, c2) {
+            if (c1 === c2) return 'tie';
+            if ((c1 === 'rock' && c2 === 'scissors') || (c1 === 'paper' && c2 === 'rock') || (c1 === 'scissors' && c2 === 'paper')) return 'win';
+            return 'lose';
+        }
+
+        function resolveRound() {
+            const res = evalCombat(playerPlayedCard.type, aiPlayedCard.type);
+            activePhase = 'resolution';
+            const banner = document.getElementById('combat-banner');
+            const msg = document.getElementById('combat-message');
+            banner.classList.remove('hidden'); banner.classList.add('scale-100');
+
+            if (res === 'win') {
+                playSound('win'); msg.innerText = "¡Portal Conquistado!";
+                logAction(`¡Éxito! Tu esencia de ${playerPlayedCard.type.toUpperCase()} absorbió al rival y viaja a tu Altar.`, "win");
+                playerPrizes.push(playerPlayedCard);
+            } else if (res === 'lose') {
+                playSound('lose'); msg.innerText = "Némesis domina el Portal";
+                logAction(`Derrota. La esencia de Némesis (${aiPlayedCard.type.toUpperCase()}) se materializa en su Altar.`, "lose");
+                aiPrizes.push(aiPlayedCard);
+            } else {
+                playSound('lose'); msg.innerText = "Aniquilación Mutua";
+                logAction(`Colapso elemental. Las esencias de ${playerPlayedCard.type.toUpperCase()} chocaron y se disolvieron en el éter.`);
+            }
+
+            setTimeout(() => {
+                banner.classList.remove('scale-100'); banner.classList.add('hidden');
+                playerPlayedCard = null; aiPlayedCard = null;
+                checkVictory();
+            }, 2000);
+        }
+
+        function checkVictory() {
+            const pWin = checkCombo(playerPrizes);
+            const aWin = checkCombo(aiPrizes);
+
+            if (pWin && aWin) showEndScreen('tie');
+            else if (pWin) showEndScreen('player');
+            else if (aWin) showEndScreen('ai');
+            else drawPhase();
+        }
+
+        function checkCombo(prizes) {
+            if (prizes.length < 3) return false;
+            const c = { rock: 0, paper: 0, scissors: 0 };
+            prizes.forEach(card => c[card.type]++);
+            if (c.rock >= 3 || c.paper >= 3 || c.scissors >= 3) return true; // Trío
+            if (c.rock >= 1 && c.paper >= 1 && c.scissors >= 1) return true; // Emblema
+            return false;
+        }
+
+        function drawPhase() {
+            logAction("Fase de Canalización: Extrayendo pergaminos astrales...");
+            while (playerHand.length < 4 && deck.length > 0) { playerHand.push(deck.pop()); playSound('draw'); }
+            while (aiHand.length < 4 && deck.length > 0) aiHand.push(deck.pop());
+
+            if (deck.length === 0) {
+                logAction("El Mazo Astral se ha secado. Reformando esencias desde El Éter...");
+                deck = shuffle(buildDeck().filter(c => 
+                    !playerHand.some(h => h.key === c.key) && !aiHand.some(h => h.key === c.key) &&
+                    !playerPrizes.some(p => p.key === c.key) && !aiPrizes.some(p => p.key === c.key)
+                ));
+            }
+
+            checkHandEmergency();
+            activePhase = 'pre-duel';
+            logAction("El portal se estabiliza. ¡Invocadores, muestren su poder!");
+            renderBoard();
+        }
+
+        function showEndScreen(winner) {
+            playSound('victory');
+            const overlay = document.getElementById('victory-screen');
+            const title = document.getElementById('victory-title');
+            const desc = document.getElementById('victory-desc');
+            const icon = document.getElementById('victory-icon');
+            overlay.classList.remove('hidden');
+
+            if (winner === 'player') {
+                title.innerText = "¡SUPREMACÍA TOTAL!";
+                title.className = "epic-font text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-amber-300 to-yellow-100 uppercase tracking-widest mb-3 animate-bounce";
+                desc.innerText = "¡Has completado el ritual cósmico en tu Altar de Invocación! El título de Gran Invocador te pertenece.";
+                icon.className = "w-24 h-24 rounded-full bg-gradient-to-r from-yellow-500 to-amber-600 flex items-center justify-center text-5xl text-white mx-auto shadow-2xl mb-6 shadow-yellow-500/20";
+                icon.innerHTML = `<i class="fa-solid fa-crown"></i>`;
+            } else if (winner === 'ai') {
+                title.innerText = "RITUAL COMPROMETIDO";
+                title.className = "epic-font text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-rose-500 to-pink-500 uppercase tracking-widest mb-3";
+                desc.innerText = "El Invocador Némesis completó las runas de su altar primero. Tus esencias han sido desterradas.";
+                icon.className = "w-24 h-24 rounded-full bg-slate-900 flex items-center justify-center text-5xl text-rose-500 mx-auto mb-6 border-2 border-rose-500 shadow-lg";
+                icon.innerHTML = `<i class="fa-solid fa-book-dead"></i>`;
+            } else {
+                title.innerText = "CONVERGENCIA INFINITA";
+                desc.innerText = "Ambos invocadores sellaron sus altares al mismo milisegundo. Las fuerzas se neutralizan.";
+                icon.innerHTML = `<i class="fa-solid fa-yin-yang"></i>`;
+            }
+        }
+
+        function hideVictoryScreen() { document.getElementById('victory-screen').classList.add('hidden'); }
+        function resetGame() { initGame(); }
+    </script>
+</body>
+</html>
